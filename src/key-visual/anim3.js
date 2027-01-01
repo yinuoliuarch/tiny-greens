@@ -1,4 +1,4 @@
-const{chromium}=require('playwright'),fs=require('fs');const mode=process.argv[2],TS=1.5,TP=2.95,TX=0,END=6.4;
+const{chromium}=require('playwright'),fs=require('fs');const mode=process.argv[2],TS=1.6,TP=3.0,TX=0,END=6.8;
 const body=fs.readFileSync('anim3_body.js','utf8');
 (async()=>{const b=await chromium.launch();
 const open=async()=>{const p=await b.newPage({viewport:{width:1952,height:1170},deviceScaleFactor:1});p.on('pageerror',e=>console.log('ERR',e.message));await p.addInitScript(()=>{localStorage.tgTour=1;sessionStorage.tg=1});await p.goto('file:///home/user/key/tool.html');await p.waitForTimeout(500);await p.evaluate(()=>{location.hash=__T.G.find(g=>g.n.includes('Pancho')).id});await p.waitForTimeout(1200);return p};

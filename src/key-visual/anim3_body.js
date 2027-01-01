@@ -44,12 +44,26 @@ x.globalAlpha=word;const s=52;x.font=`500 ${s}px Jost`;x.letterSpacing=s*.17+'px
 x.globalAlpha=1;};
 // the logo keeps the size it had on home when the picture around it was smaller
 const LS=.853,LOGO=(c,a,b,w)=>{r=rng(77);c.save();c.translate(W/2,H/2);c.scale(LS,LS);c.translate(-W/2,-H/2);logoAt(c,a,b,w);c.restore()};
-// q runs from 0 (only the map) to 3.4 (only the logo): the film starts at the logo, goes back to the map, and ends at the same logo
-const Q=3.4,OUT=[.7,1],BACK=[4.55,1.55];
-window.frame=(c,t)=>{const c2=c.getContext('2d');c2.setTransform(1,0,0,1,0,0);c2.globalAlpha=1;
- const q=t<BACK[0]?Q*(1-si(cl((t-OUT[0])/OUT[1]))):Q*cl((t-BACK[0])/BACK[1]);
- const a=cl(q/1.25);if(a<1){map(c2,t);for(const p of PLN){const u=cl((t-TP-p.d*.36)/.6);if(!u)continue;const k=u>=1?1:1+1.9*(u-1)**3+.9*(u-1)**2,w=100*p.s*Math.max(0,k),h=120*p.s*Math.max(0,k);c2.drawImage(p.c,p.X-w/2,p.Y-h*.9,w,h)}}
- if(a>0){c2.globalAlpha=si(a);c2.fillStyle='#fffcf6';c2.fillRect(0,0,W,H);c2.globalAlpha=1}
- MK.forEach((m,i)=>{const s=SRC[i%SRC.length],d=(i*7%MK.length)/MK.length*.45,al=si(cl((q+.05-d)/.6)),e=io(cl((q-.35-d)/1.75));if(!al||!q)return;const k=.62+.38*e,rt=(1-e)*((i%2?1:-1)*.22),sx=s[0]+(m.x-s[0])*e,sy=s[1]+(m.y-s[1])*e-Math.sin(Math.PI*e)*26;c2.save();c2.globalAlpha=al;c2.translate(sx,sy);c2.rotate(rt);c2.scale(k,k);c2.drawImage(m.c,-m.w/2,-m.h/2);c2.restore()});
- const lt=q-1.9;if(lt>0)LOGO(c2,si(cl(lt/1.25)),cl((lt-1.05)/.2),si(cl((lt-.75)/.7)));
+// nothing slides: every change is a hand with a crayon, rubbing the next picture in patch by patch, always on the same slant as the opening of the tool
+const HA=-.95,PW=5,PH=3,HAND=[];
+{const r=rng(31);for(let b=0;b<PH;b++)for(let a=0;a<PW;a++){const X=(a+.5+(r()-.5)*.35)*W/PW,Y=(b+.5+(r()-.5)*.35)*H/PH,f=rot(X,Y,HA+(r()-.5)*.28),n=9,P=[],turn=r()<.5?1:-1;
+ for(let i=0;i<=n;i++){const v=(i/n-.5)*430*turn,h=300*(.62+.38*Math.sin(Math.PI*(.12+.76*i/n)))*(.82+r()*.36),z=i%2?1:-1;P.push(f([z*h*-.35,v-20*turn]),f([z*h,v+(r()-.5)*16]))}
+ HAND.push({P,d:Math.hypot((X-W/2)/W,(Y-H/2)/H)+(r()-.5)*.16})}}
+const rank=[...HAND].sort((a,b)=>b.d-a.d);rank.forEach((q,i)=>q.o=i/(rank.length-1));const mask=gx();
+const rub=(u,back)=>{const m=mask;m.setTransform(1,0,0,1,0,0);m.globalAlpha=1;m.clearRect(0,0,W,H);HAND.forEach((q,h)=>{const e=cl((u-(back?1-q.o:q.o)*.5)/.42);if(!e)return;r=rng(50+h);x=m;over=.5*e+.5*si(e);S(q.P,'#000',78,1);over=null});
+ // the last grains between the strokes close up
+ const z=si(cl((u-.74)/.26));if(z){m.globalAlpha=z;m.fillStyle='#000';m.fillRect(0,0,W,H);m.globalAlpha=1}return m.canvas};
+const A=gx(),B=gx();
+const scene=(c,t)=>{c.globalAlpha=1;map(c,t);for(const p of PLN){const u=cl((t-TP-p.d*.36)/.6);if(!u)continue;const k=u>=1?1:1+1.9*(u-1)**3+.9*(u-1)**2,w=100*p.s*Math.max(0,k),h=120*p.s*Math.max(0,k);c.drawImage(p.c,p.X-w/2,p.Y-h*.9,w,h)}};
+// each scribble is drawn from its first point to its last; long ones take longer, and they start one after another
+const LEN=[.75,.8,.6,.6,.75,.45,.65,.6,.5,.5,.5,.55,.5,.5,.35,.22,.22,.22,.22,.22],ORD=[3,13,8,9,17,14,0,12,15,6,10,18,4,5,16,7,2,1,11,19],AT=ORD.reduce((a,k,i)=>(a[k]=i/ORD.length*.75,a),[]);
+const card=(c,t)=>{c.globalAlpha=1;c.fillStyle='#fffcf6';c.fillRect(0,0,W,H);CALLS.forEach((f,i)=>{const u=si(cl((t-AT[i])/LEN[i]));if(!u)return;r=rng(200+i);x=c;over=u;f();over=null});const l=t-.35;if(l>0)LOGO(c,si(cl(l/1.05)),cl((l-.9)/.15),si(cl((l-.6)/.5)))};
+const T1=.65,D1=1.3,T2=4.5,D2=1.15;
+window.frame=(c,t)=>{const c2=c.getContext('2d');c2.setTransform(1,0,0,1,0,0);c2.globalAlpha=1;c2.globalCompositeOperation='source-over';
+ const a=cl((t-T1)/D1),b=cl((t-T2)/D2);
+ const over2=(low,top,m)=>{top.globalCompositeOperation='destination-in';top.drawImage(m,0,0,W,H);top.globalCompositeOperation='source-over';c2.drawImage(low.canvas,0,0);c2.drawImage(top.canvas,0,0)};
+ if(!a||b>=1){card(c2,a?t-T2-.45:9)}
+ else if(a<1){card(A,9);scene(B,t);over2(A,B,rub(a))}
+ else if(!b)scene(c2,t);
+ else{scene(A,t);card(B,t-T2-.45);over2(A,B,rub(b,1))}
  return c.toDataURL('image/jpeg',.93)};
