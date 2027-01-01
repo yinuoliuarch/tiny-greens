@@ -1,0 +1,89 @@
+<!doctype html><style></style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap"><p style="font:500 20px Jost">TINY</p><svg><symbol id="fr" viewBox="0 0 64 48"><g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M5 42C4 27 16 15 33 12.500C36 12 38 11 39.500 9.500C41.500 5 47.500 4.500 50 9C56 10.500 60.500 14 60.500 18.500C60.500 23 54 25.500 48.500 26.500C47.500 31.500 49 36.500 52 40L56.500 42H44.500C41.500 39.500 39.500 36.500 39 32.500"/><path d="M5 42H35.500C35.500 39.500 33.500 38 30 38H24C31 35 31.500 25 23 24.500C17.500 24.200 13.500 27.500 12.500 32"/></g><circle cx="45" cy="12" r="1.900" fill="currentColor"/></symbol></svg><script>const P={ink:'#2c4390',paper:'#fcf1de',red:'#e0705c',pink:'#eea9bd',yellow:'#f5c95a',orange:'#dd7a35',blue:'#5a76c0',green:'#7db35b',lime:'#a3c46a',teal:'#5f9f7d',brown:'#a5714d',purple:'#8f4f7c',grey:'#c9bfae'},C=P;
+const SUN=['#6c88cc','#b3c6e8','#f9e7ae','#f7c650','#ec9150'],HOUSE=['#eea9bd','#e88572','#f7d98c','#c5b3dc','#a9c2e8','#f3c3a4'],NEAR=['#eea9bd','#e88572','#c5b3dc','#f6d3c4'];
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const dpr=Math.min(2,Math.max(1.5,devicePixelRatio||1));
+// paper tooth: soft clumps of bare paper, the way wax skips over rough stock
+const grain=(()=>{const n=300,c=mk(n,n),x=c.getContext('2d'),im=x.createImageData(n,n),r=rng(9),a=Float32Array.from({length:n*n},()=>r());for(let i=0;i<n*n;i++){const X=i%n,Y=i/n|0,g=(a[i]*2+a[Y*n+(X+1)%n]+a[((Y+1)%n)*n+X]+a[((Y+1)%n)*n+(X+1)%n])/5;im.data[i*4+3]=g>.76?200:g>.68?110:g>.58?30:0}x.putImageData(im,0,0);return c})();
+// wax colours carry the tooth themselves, so fine lines drawn on top stay clean
+const wax={},pat=(c,col)=>{const t=wax[col]??=(()=>{const q=mk(300,300),x=q.getContext('2d');x.fillStyle=col;x.fillRect(0,0,300,300);x.globalCompositeOperation='destination-out';x.drawImage(grain,0,0);return q})(),p=c.createPattern(t,'repeat');p.setTransform(new DOMMatrix([.95,-.35,.2,.55,0,0]));return p};
+class Cray{constructor(c,seed){this.c=c;this.r=rng(seed);c.lineCap=c.lineJoin='round'}
+ j(a){return(this.r()-.5)*2*a}
+ path(p){const c=this.c;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
+ wipe(p,col=P.paper){this.path(p);this.c.globalAlpha=1;this.c.fillStyle=col;this.c.fill()}
+ line(p,col,w=1.3,jit=.35){const c=this.c;c.globalAlpha=.92;c.strokeStyle=col;c.lineWidth=w;c.beginPath();p.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x+this.j(jit),y+this.j(jit)));c.stroke();c.globalAlpha=1}
+ // crayon: one back-and-forth stroke that overshoots the edge a little; col may be a function of position
+ fill(p,col,gap=4.6,ang=-1,w=6,over=2.5,al=.95){const c=this.c,ca=Math.cos(ang),sa=Math.sin(ang),q=p.map(([x,y])=>[x*ca+y*sa,-x*sa+y*ca]),y0=Math.min(...q.map(a=>a[1])),y1=Math.max(...q.map(a=>a[1]));c.lineWidth=w;c.globalAlpha=al;const P2=(a,b)=>[a*ca-b*sa,a*sa+b*ca];
+  for(let y=y0+gap*.5;y<y1;y+=gap*(.8+this.r()*.4)){const xs=[];for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i][1]>y)!==(q[j][1]>y))xs.push(q[i][0]+(y-q[i][1])*(q[j][0]-q[i][0])/(q[j][1]-q[i][1]));xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2){let a=xs[i]-this.r()*over,b=xs[i+1]+this.r()*over;c.globalAlpha=al*(.74+this.r()*.26);if(typeof col==='string'){c.strokeStyle=pat(c,col);c.beginPath();c.moveTo(...P2(a,y+this.j(.8)));c.lineTo(...P2(b,y+this.j(.8)));c.stroke()}
+   else{let s=a,k=null;for(let x=a+2;;x+=5){const e=Math.min(x,b),n=col(...P2(Math.max(xs[i]+1,Math.min(xs[i+1]-1,e)),y));if(k!==null&&(n!==k||e>=b)){if(k){c.strokeStyle=pat(c,k);c.beginPath();c.moveTo(...P2(s,y+this.j(.6)));c.lineTo(...P2(e+this.j(2),y+this.j(.6)));c.stroke()}s=e}k=n;if(e>=b)break}}}}c.globalAlpha=1}
+ // a pale wash with open hatching over it, the way a light hand fills a shape
+ tone(p,col,gap=6,ang=-1,w=3.4){const c=this.c;this.path(p);c.globalAlpha=.36;c.fillStyle=col;c.fill();c.globalAlpha=1;this.fill(p,col,gap,ang,w,1.2,.95)}
+ // a pencil-crayon outline: two passes that do not quite agree
+ edge(p,col=P.ink,w=1.9,jit=1){const c=this.c;c.strokeStyle=pat(c,col);for(let k=0;k<2;k++){c.globalAlpha=k?.5:.88;c.lineWidth=w*(k?.6:1);c.beginPath();p.forEach(([x,y],i)=>{if(!i)return c.moveTo(x+this.j(jit),y+this.j(jit));const[a,b]=p[i-1],n=Math.max(1,Math.round(Math.hypot(x-a,y-b)/26));for(let q=1;q<=n;q++)c.lineTo(a+(x-a)*q/n+this.j(jit),b+(y-b)*q/n+this.j(jit))});c.stroke()}c.globalAlpha=1}
+ ell(x,y,a,b=a,t=0){const n=22,o=[];for(let i=0;i<n;i++){const q=i/n*6.283,u=Math.cos(q)*a,v=Math.sin(q)*b;o.push([x+u*Math.cos(t)-v*Math.sin(t),y+u*Math.sin(t)+v*Math.cos(t)])}return o}
+ blob(p,col){const c=this.c;c.globalCompositeOperation='destination-out';this.path(p);c.fill();c.lineWidth=2.4;c.stroke();c.globalCompositeOperation='source-over';this.path(p);c.globalAlpha=.6;c.fillStyle=col;c.fill();this.fill(p,col,3.6,-.95,3.2,.4);this.edge([...p,p[0]],P.ink,1.5,.5)}}
+function pic(w,h,seed,draw,halo){const c=mk(w*dpr,h*dpr),x=c.getContext('2d');x.scale(dpr,dpr);draw(new Cray(x,seed),x);if(halo){const t=mk(c.width,c.height),y=t.getContext('2d');y.drawImage(c,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#fffcf6';y.fillRect(0,0,t.width,t.height);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-over';for(let k=0;k<3;k++)for(let a=0;a<6.28;a+=.4)x.drawImage(t,Math.cos(a)*halo*dpr,Math.sin(a)*halo*dpr)}return c}
+const inP=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r};
+
+/*p*/function plant(k,n,sad){const c=k.c,x=50,g=104,lf=(a,l,w,col)=>{const t=sad?a*1.9+(a<0?-.5:.5):a,ex=x+Math.sin(t)*l,ey=g-8-Math.cos(t)*l,p=k.ell((x+ex)/2,(g-8+ey)/2,l/2,w,t-1.57);k.blob(p,sad?P.brown:col,P.ink,2.2)};
+ k.blob(k.ell(x,g,34,9),P.brown,P.ink,2.5);const fr=(a,b,r,col)=>k.blob(k.ell(a,b,r),sad?P.grey:col,P.ink,2.3,4);
+ if(n==='Lettuce'||n==='Spinach')for(const a of[-1.1,1.1,-.6,.6,0])lf(a,n==='Lettuce'?42:50,n==='Lettuce'?14:9,n==='Lettuce'?P.lime:P.green);
+ else if(n==='Mint')for(const a of[-.5,.05,.55]){const l=66,X=x+Math.sin(a)*l,Y=g-8-Math.cos(a)*l;k.line([[x,g-8],[X,Y]],P.green,4);for(let q=.4;q<=1;q+=.3)for(const s of[-1,1])k.blob(k.ell(x+(X-x)*q+s*8,g-8+(Y-g+8)*q,9,6,-s*.5),P.teal,P.ink,2)}
+ else if(n==='Berry'){for(const[a,b,r]of[[-16,-22,17],[16,-22,17],[0,-38,19]])k.blob(k.ell(x+a,g+b,r),P.green,P.ink,2.4);for(const[a,b]of[[-20,-20],[-6,-34],[8,-44],[18,-24],[2,-20],[-12,-46]])k.blob(k.ell(x+a,g+b,4.5),P.red,P.ink,1.6,3)}
+ else if(n==='Kale'||n==='Chard')for(const a of[-.8,.8,-.3,.35]){lf(a,64,11,n==='Kale'?P.teal:P.green);const t=sad?a*1.9:a;k.line([[x,g-8],[x+Math.sin(t)*50,g-8-Math.cos(t)*50]],n==='Kale'?P.paper:P.red,4)}
+ else if(['Carrot','Beet','Radish'].includes(n)){for(const a of[-.5,0,.5])lf(a,58,n==='Carrot'?5:9,P.green);fr(x,g-14,n==='Carrot'?13:16,n==='Carrot'?P.orange:n==='Beet'?P.purple:P.red)}
+ else if(n==='Broccoli'){for(const a of[-1.1,1.1])lf(a,44,9,P.teal);k.line([[x,g-8],[x,g-40]],P.lime,11);for(const[a,b]of[[-14,-48],[14,-48],[0,-60],[0,-46]])fr(x+a,g+b,13,P.green)}
+ else{if(!sad)k.line([[x+4,g],[x+6,12]],P.brown,4);const top=sad?[x+30,g-34]:[x+3,20];k.line([[x,g-6],[x-3,g-44],top],P.green,5);for(const[a,b]of sad?[[18,-30],[30,-18],[-16,-28]]:[[-18,-34],[20,-46],[-15,-66],[16,-78]])k.blob(k.ell(x+a,g+b,13,7,a>0?-.5:.5),sad?P.brown:P.green,P.ink,2);const col={Tomato:P.red,Pepper:P.yellow,Cucumber:P.green,Bean:P.lime}[n];for(const[a,b]of sad?[[32,-26]]:[[-20,-20],[22,-26],[-17,-52],[19,-62]])n==='Cucumber'||n==='Bean'?k.blob(k.ell(x+a,g+b,n==='Bean'?4:6,14),col,P.ink,2.2,4):fr(x+a,g+b,9,col)}}
+
+
+
+const W=1600,H=1170,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>1-(1-t)**3,io=t=>t<.5?2*t*t:1-(2-2*t)**2/2;
+const keyv=(x,T)=>{ // T: seconds since the crayon starts
+ let over=null;const prog=p=>{const m=p.reduce((a,q)=>a+q[0],0)/p.length;return io(cl((T-cl(m/W)*1.15)/.75))},logo=io(cl((T-.95)/.95)),eye=cl((T-1.75)/.15),word=cl((T-1.55)/.5);
+const r=rng(21),j=a=>(r()-.5)*2*a,G1='#7db35b',G2='#a9cb6a',G3='#6fa98a',R='#e0705c',O='#ec8a4c',Y='#f5c64f',B1='#6c88cc',B2='#a9c2e8',PK='#eea9bd';
+// a wax stroke: a bundle of fine lines that press unevenly
+const S=(p,col,w,al=.9)=>{const pr=over??prog(p);p=p.map(q=>q);const lim=pr*(p.length-1),full=p;const m=Math.round(w*.9),q0=p;for(let k=0;k<m;k++){const t=(k+.5)/m-.5,o=t*w,e=Math.abs(t)*2;x.strokeStyle=pat(x,col);x.globalAlpha=al*(.5+r()*.5)*(1-e*e*.35);x.lineWidth=w/m*(1.25+r()*.9);const px=Math.cos(.9)*o+j(.5),py=Math.sin(.9)*o+j(.5),s0=j(w*.35),n=q0.length;x.beginPath();let a=null;q0.forEach((q,i)=>{if(i>Math.ceil(lim))return;if(i>lim){const z=q0[i-1],f=lim-i+1;q=[z[0]+(q[0]-z[0])*f,z[1]+(q[1]-z[1])*f]}const u=i===0?[q[0]+s0,q[1]+s0*.3]:q,b=[u[0]+px,u[1]+o*.9];if(!a){x.moveTo(...b)}else x.quadraticCurveTo(...a,(a[0]+b[0])/2,(a[1]+b[1])/2);a=b});if(pr>0){x.lineTo(...a);x.stroke()}}x.globalAlpha=1};
+const rot=(X,Y,a)=>([u,v])=>[X+u*Math.cos(a)-v*Math.sin(a),Y+u*Math.sin(a)+v*Math.cos(a)];
+// one hand going back and forth; shape(t) gives the half length along the way
+const zig=(X,Y,len,wid,a,col,w,gap,shape=()=>1,sl=.25)=>{const f=rot(X,Y,a),n=Math.round(wid/gap);let p=[];for(let i=0;i<=n;i++){const v=(i/n-.5)*wid,h=len/2*shape(i/n)*(.88+r()*.24),s=i%2?1:-1;p.push(f([s*h+v*sl,v+j(gap*.3)]));p.push(f([s*h*.3+v*sl,v+gap*.5+j(gap*.3)]))}S(p,col,w)};
+const loops=(X,Y,a,b,n,t,col,w)=>{const f=rot(X,Y,t),p=[];for(let i=0;i<=n*14;i++){const q=i/14*6.283,k=.72+.28*Math.sin(i*.13+1);p.push(f([Math.cos(q)*a*k+j(3),Math.sin(q)*b*k+j(3)]))}S(p,col,w)};
+const blades=(X,Y,n,h,sp,cols,w)=>{for(let i=0;i<n;i++){const t=i/(n-1)-.5,hh=h*(1-Math.abs(t)*.8)*(.8+r()*.35),b=t*sp*1.5+j(8);S([[X+t*sp,Y+j(5)],[X+t*sp+b*.25,Y-hh*.5],[X+t*sp+b*.8,Y-hh*.85],[X+t*sp+b,Y-hh]],cols[r()*cols.length|0],w*(.8+r()*.4))}};
+// light: a loose yellow coil, running off the page
+zig(1440,95,290,190,-.28,Y,15,13,t=>Math.sin(Math.PI*(.16+t*.7)));
+// soil in the colours of the sun map
+zig(120,1040,440,210,-.42,O,16,13,t=>.78+.22*Math.sin(t*3.1));zig(385,1100,270,104,-.42,Y,15,12);
+// shade
+zig(52,455,200,140,-1.05,B1,15,12,()=>1,.1);zig(1440,1055,360,160,-.28,B1,16,13,t=>.8+.2*Math.sin(t*3.1));zig(1262,1128,170,60,-.28,B2,14,11);
+// leaves and shoots
+zig(1490,610,210,120,-.95,G1,15,12,t=>Math.sin(Math.PI*(.14+t*.72)));
+blades(700,1182,9,120,120,[G1,G2,G3],12);blades(300,178,6,84,74,[G2,G1],11);
+// roots, fruit, flowers: only a hint
+zig(590,82,52,150,.62,O,12,10,t=>1-t*.8,0);
+zig(1118,905,96,84,-.5,R,13,10,t=>Math.sin(Math.PI*(.2+t*.62)));
+loops(190,735,22,66,5,.5,PK,8);loops(1290,395,16,62,4,-.35,R,8);
+zig(70,105,170,52,-.1,B2,13,10);zig(1000,92,54,26,-.3,G1,12,9);
+S([[1120,250],[1112,276],[1120,306]],PK,11);S([[912,1040],[932,1018],[956,1006]],O,11);S([[415,470],[430,455],[450,452]],G2,11);S([[1240,742],[1262,736],[1288,738]],Y,12);S([[440,850],[446,872],[440,892]],B2,11);
+// logo
+const ps=[...document.querySelectorAll('#fr path')],k=3.7,fx=W/2-33*k,fy=H/2-146,at=q=>[fx+q.x*k,fy+q.y*k],smp=(el,st)=>{const L=el.getTotalLength(),n=Math.round(L/st);return[...Array(n+1)].map((_,i)=>{const q=at(el.getPointAtLength(L*i/n));return[q[0]+j(.8),q[1]+j(.8)]})};
+// the logo, drawn with the same crayons: green rubbed in loosely, then the blue line
+{const o=document.createElementNS('http://www.w3.org/2000/svg','path');o.setAttribute('d',"M7 41C6 28 17 17 33 14C36 13.5 39 12 41 10C43 7 47 7 49 10.5C55.500 11.500 59.800 15 59.800 18.500C59.800 22.500 53 24.800 47 25.600C45 31 47 37 50 41Z");const pg=smp(o,1.5),a=-.95,ca=Math.cos(a),sa=Math.sin(a),q=pg.map(([X,Y])=>[X*ca+Y*sa,-X*sa+Y*ca]),y0=Math.min(...q.map(t=>t[1])),y1=Math.max(...q.map(t=>t[1])),bk=(u,v)=>[u*ca-v*sa,u*sa+v*ca];let z=[];const rows=[];for(let v=y0+4;v<y1;v+=8.6){const xs=[];for(let i=0,h=q.length-1;i<q.length;h=i++)if((q[i][1]>v)!==(q[h][1]>v))xs.push(q[i][0]+(v-q[i][1])*(q[h][0]-q[i][0])/(q[h][1]-q[i][1]));xs.sort((m,n)=>m-n);for(let i=0;i+1<xs.length;i+=2)if(xs[i+1]-xs[i]>6)rows.push([bk(xs[i]+2+j(3),v+j(1)),bk((xs[i]+xs[i+1])/2,v+j(1)),bk(xs[i+1]-2+j(3),v+j(1))])}
+const nr=rows.length;rows.forEach((p,i)=>{over=cl((logo*1.6-i/nr*.75)/.35);S(p,i%5===2?G1:G2,9.5,.8)});over=cl((logo-.3)/.7);ps.forEach(p=>{const q=smp(p,2.4);S(q,P.ink,8.2,1);S(q,P.ink,4.5,.8)});const e=at({x:45,y:12.4});over=eye;if(eye>0){x.globalAlpha=eye;x.fillStyle=P.ink;x.beginPath();for(let i=0;i<14;i++){const a=i/14*6.283,R=6.3+j(.7);x.lineTo(e[0]+Math.cos(a)*R,e[1]+Math.sin(a)*R)}x.fill();x.globalAlpha=1}over=null;}
+x.globalAlpha=word;const s=52;x.font=`500 ${s}px Jost`;x.letterSpacing=s*.17+'px';x.textAlign='center';x.fillStyle=P.ink;x.fillText('TINY GREENS',W/2+s*.085,H/2+108);
+};
+let A,B2i,pl,kv;const mkc=()=>mk(W,H);
+const wipe=(x,q,w)=>{ // loose diagonal strokes, left to right
+ const r=rng(3);x.lineCap='round';x.lineWidth=w;const gap=w*.62;for(let u=-900;u<W+60;u+=gap){const s=cl((u+900)/(W+900)),e=ease(cl((q-s*.68)/(.32)));const L=1500*(.96+r()*.06),jx=(r()-.5)*8;if(e<=0)continue;x.beginPath();x.moveTo(u+jx,H+40);x.lineTo(u+jx+Math.cos(.95)*L*e,H+40-Math.sin(.95)*L*e);x.stroke()}};
+const load=u=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=u});
+async function setup(a,b){A=await load(a);B2i=await load(b);await document.fonts.load('500 52px Jost');
+ const t=mkc(),c=t.getContext('2d',{willReadFrequently:true});c.drawImage(B2i,0,0,W,H);const im=c.getImageData(0,0,W,H).data;
+ const poly=[[236,160],[812,160],[816,498],[1362,498],[1362,930],[246,928]],SU=SUN.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))),r=rng(17);
+ const band=(X,Y)=>{const n=[0,0,0,0,0];for(let a=-22;a<=22;a+=4)for(let b=-22;b<=22;b+=4){const i=((Y+b|0)*W+(X+a|0))*4;let m=1e9,k=0;SU.forEach((s,j)=>{const d=(s[0]-im[i])**2+(s[1]-im[i+1])**2+(s[2]-im[i+2])**2;if(d<m)m=d,k=j});n[k]++}return n.indexOf(Math.max(...n))};
+ pl=[['Carrot',690,610,0,1.45],['Tomato',985,565,.95,1.4],['Lettuce',345,330,1.12,1.2],['Spinach',1085,800,1.5,1.3],['Beet',560,690,1.62,1.15],['Berry',445,905,2.0,1.25],['Mint',1262,655,2.1,1.2],['Broccoli',545,265,2.45,1.15]].map(([n,X,Y,d,s],i)=>({n,X,Y,d,s,c:pic(100,120,i+3,k=>plant(k,n),2.4)})).sort((a,b)=>a.Y-b.Y);
+ kv=mkc();const x=kv.getContext('2d');x.fillStyle=P.paper;x.fillRect(0,0,W,H);keyv(x,99);return pl.length}
+function frame(c,t){const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(A,0,0,W,H);
+ const q=cl((t-1.2)/1.9);if(q>0){const m=mkc(),y=m.getContext('2d');if(q<1){y.strokeStyle='#000';wipe(y,q,46);y.globalCompositeOperation='source-in'}y.drawImage(B2i,0,0,W,H);x.drawImage(m,0,0)}
+ for(const p of pl){const u=(t-2.75-p.d)/.5;if(u<=0)continue;const k=u>=1?1:1+2.2*(u-1)**3+1.2*(u-1)**2,w=100*p.s*Math.max(0,k),h=120*p.s*Math.max(0,k);x.drawImage(p.c,p.X-w/2,p.Y-h*.9,w,h)}
+ const z=cl((t-6.1)/1.7);if(z>0){if(z<1){x.strokeStyle=P.paper;wipe(x,z,46)}else{x.fillStyle=P.paper;x.fillRect(0,0,W,H)}const m=mkc();keyv(m.getContext('2d'),t-6.55);x.drawImage(m,0,0)}
+ const f=cl((.6-t)/.5);if(f>0){x.globalAlpha=f;x.drawImage(kv,0,0);x.globalAlpha=1}
+ return c.toDataURL('image/jpeg',.93)}
+</script>
